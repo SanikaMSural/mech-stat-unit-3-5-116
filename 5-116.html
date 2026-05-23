@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Beam Problem 5/116 — Statics Solver</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.2/math.min.js"></script>
+  <style>
+    :root{--bg:#0d0f1a;--surf:#131629;--card:#1a1e35;--card2:#1e2340;--a1:#6c63ff;--a2:#ff6b9d;--a3:#00d4aa;--a4:#ffa94d;--tx:#e8eaf6;--t2:#9ca3c8;--tm:#5c6280;--br:#252b4a;--br2:#2e3560;--err:#ff5c6a;--r:12px;--rs:8px}
+    *,::before,::after{box-sizing:border-box;margin:0;padding:0}
+    html,body{min-height:100vh;background:var(--bg);color:var(--tx);font-family:'Inter',sans-serif;font-size:14px;line-height:1.6}
+    ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--surf)}::-webkit-scrollbar-thumb{background:var(--br2);border-radius:3px}
+    header{background:linear-gradient(135deg,#181c35,#1e2250);border-bottom:1px solid var(--br);padding:15px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+    .logo{display:flex;align-items:center;gap:12px}
+    .logo-ic{width:36px;height:36px;background:linear-gradient(135deg,var(--a1),var(--a2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+    header h1{font-size:17px;font-weight:700;letter-spacing:-.3px}
+    header .sub{font-size:11px;color:var(--tm)}
+    .badge{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;font-size:11px;font-weight:600;padding:4px 12px;border-radius:20px}
+    .layout{display:grid;grid-template-columns:360px 1fr;min-height:calc(100vh - 67px)}
+    .side{background:var(--surf);border-right:1px solid var(--br);overflow-y:auto;padding:16px 15px;display:flex;flex-direction:column;gap:13px}
+    .main{overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:15px}
+    .slbl{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--tm);display:flex;align-items:center;gap:6px;margin-bottom:6px}
+    .slbl::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--a3);flex-shrink:0}
+    .card{background:var(--card);border:1px solid var(--br);border-radius:var(--r);padding:13px 14px}
+    .ctit{font-size:12.5px;font-weight:600;margin-bottom:9px;display:flex;align-items:center;gap:7px}
+    .tag{font-size:10px;padding:2px 7px;border-radius:10px;background:rgba(108,99,255,.2);color:var(--a1);font-weight:500}
+    .igrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+    .ig{display:flex;flex-direction:column;gap:3px}
+    .ig label{font-size:10px;font-weight:500;color:var(--t2);display:flex;align-items:center;gap:4px}
+    .s1{font-family:'JetBrains Mono',monospace;background:rgba(108,99,255,.15);color:var(--a1);padding:1px 5px;border-radius:4px;font-size:9.5px}
+    .s2{font-family:'JetBrains Mono',monospace;background:rgba(255,107,157,.15);color:var(--a2);padding:1px 5px;border-radius:4px;font-size:9.5px}
+    .s3{font-family:'JetBrains Mono',monospace;background:rgba(0,212,170,.15);color:var(--a3);padding:1px 5px;border-radius:4px;font-size:9.5px}
+    .ig input{background:var(--bg);border:1px solid var(--br);border-radius:var(--rs);color:var(--tx);font-family:'JetBrains Mono',monospace;font-size:13px;padding:6px 9px;outline:none;transition:border-color .2s,box-shadow .2s;width:100%}
+    .ig input:focus{border-color:var(--a1);box-shadow:0 0 0 3px rgba(108,99,255,.12)}
+    .ig input.err{border-color:var(--err);box-shadow:0 0 0 3px rgba(255,92,106,.12)}
+    .ig input.ok{border-color:var(--a3)}
+    .ferr{font-size:10px;color:var(--err);display:none}.ferr.show{display:block}
+    .urow{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+    .urow label{font-size:11px;color:var(--t2);min-width:44px}
+    .ubtn{padding:4px 10px;border-radius:6px;border:1px solid var(--br);background:var(--bg);color:var(--t2);font-size:11px;font-weight:500;cursor:pointer;transition:all .2s}
+    .ubtn.act{background:var(--a1);border-color:var(--a1);color:#fff}
+    .ubtn:hover:not(.act){border-color:var(--a1);color:var(--a1)}
+    .btnrow{display:flex;gap:8px}
+    .btn{flex:1;padding:10px 13px;border-radius:var(--rs);border:none;cursor:pointer;font-family:'Inter',sans-serif;font-size:13px;font-weight:600;transition:all .2s}
+    .btn-p{background:linear-gradient(135deg,var(--a1),#8b7fff);color:#fff;box-shadow:0 4px 15px rgba(108,99,255,.4)}
+    .btn-p:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(108,99,255,.5)}
+    .btn-p:active{transform:translateY(0)}
+    .btn-s{background:var(--bg);border:1px solid var(--br);color:var(--t2)}
+    .btn-s:hover{border-color:var(--t2);color:var(--tx)}
+    .iinfo{background:rgba(108,99,255,.07);border:1px solid rgba(108,99,255,.15);border-radius:var(--rs);padding:8px 11px;font-size:10.5px;color:var(--t2);margin-bottom:9px;line-height:1.7}
+    #eb{display:none;background:rgba(255,92,106,.12);border:1px solid rgba(255,92,106,.3);border-radius:var(--rs);padding:9px 12px;color:var(--err);font-size:12px}
+    #eb.show{display:block}
+    .hint{font-size:10px;color:var(--tm);margin-top:2px}
+    .dw{background:var(--card);border:1px solid var(--br);border-radius:var(--r);overflow:hidden}
+    .dh{padding:10px 15px;border-bottom:1px solid var(--br);display:flex;align-items:center;justify-content:space-between}
+    #bsvg{width:100%;height:250px;display:block}
+    .rh{display:none}.rv{display:flex;flex-direction:column;gap:13px;animation:fi .4s ease}
+    @keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    table{width:100%;border-collapse:collapse;font-size:11.5px}
+    thead th{background:var(--card2);color:var(--t2);font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;padding:8px 10px;text-align:left}
+    tbody tr{border-bottom:1px solid var(--br);transition:background .15s}
+    tbody tr:hover{background:rgba(108,99,255,.06)}
+    tbody td{padding:7px 10px;font-family:'JetBrains Mono',monospace;color:var(--tx)}
+    tbody td:first-child{color:var(--t2);font-family:'Inter',sans-serif;font-size:11px}
+    .eqb{background:var(--bg);border:1px solid var(--br);border-radius:var(--rs);padding:10px 13px}
+    .eqt{font-size:10px;color:var(--tm);font-weight:600;text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px}
+    .eql{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--t2);line-height:1.7}
+    .hl{color:var(--a1)}.vl{color:var(--a3)}
+    .agrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px}
+    .ab{background:var(--card);border:1px solid var(--br);border-radius:var(--r);padding:12px;text-align:center;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+    .ab::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+    .ab:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,.4)}
+    .a1b::before{background:linear-gradient(135deg,var(--a1),var(--a2))}
+    .a2b::before{background:linear-gradient(135deg,var(--a3),#00a896)}
+    .a3b::before{background:linear-gradient(135deg,var(--a2),#ff8c00)}
+    .a4b::before{background:linear-gradient(135deg,var(--a4),#ff6b6b)}
+    .a5b::before{background:linear-gradient(135deg,#a78bfa,var(--a1))}
+    .al{font-size:10px;color:var(--tm);margin-bottom:4px;font-weight:500}
+    .av{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:600;margin-bottom:2px}
+    .au{font-size:10px;color:var(--tm)}
+    @media(max-width:960px){.layout{grid-template-columns:1fr}.side{border-right:none;border-bottom:1px solid var(--br)}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="logo-ic">⚖</div>
+    <div><h1>Beam Problem 5/116</h1><div class="sub">Meriam, Kraige &amp; Bolton — Engineering Statics</div></div>
+  </div>
+  <div class="badge">2D Equilibrium Solver</div>
+</header>
+<div class="layout">
+<aside class="side">
+  <div>
+    <div class="slbl">Units</div>
+    <div class="urow"><label>Length:</label>
+      <button class="ubtn act" id="u-m" onclick="setU('m')">m</button>
+      <button class="ubtn" id="u-ft" onclick="setU('ft')">ft</button>
+      <button class="ubtn" id="u-cm" onclick="setU('cm')">cm</button>
+    </div>
+    <div class="urow"><label>Force:</label>
+      <button class="ubtn act" id="uf-kN" onclick="setUF('kN')">kN</button>
+      <button class="ubtn" id="uf-N" onclick="setUF('N')">N</button>
+      <button class="ubtn" id="uf-lb" onclick="setUF('lb')">lb</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ctit">📐 Geometry</div>
+    <div class="iinfo">
+      <b>d₁</b> = height of inclined left panel (for R₅ &amp; moment arm)<br/>
+      <b>d₂</b> = horizontal overhang: left wall → A<br/>
+      <b>d₃</b> = A → load peak P₁<br/>
+      <b>d₄</b> = P₁ → P₂ (falling load zone)<br/>
+      <b>d₅</b> = P₂ → B (roller, no load)<br/>
+      <b>d₆</b> = B → F (right end)
+    </div>
+    <div class="igrid">
+      <div class="ig"><label><span class="s1">d₁</span> Panel height</label>
+        <input type="text" id="d1" value="2" oninput="vf(this)"/><div class="ferr" id="d1-e">Invalid</div></div>
+      <div class="ig"><label><span class="s1">d₂</span> Overhang (wall→A)</label>
+        <input type="text" id="d2" value="3" oninput="vf(this)"/><div class="ferr" id="d2-e">Invalid</div></div>
+      <div class="ig"><label><span class="s1">d₃</span> A → peak P₁</label>
+        <input type="text" id="d3" value="1" oninput="vf(this)"/><div class="ferr" id="d3-e">Invalid</div></div>
+      <div class="ig"><label><span class="s1">d₄</span> P₁ → P₂ (fall)</label>
+        <input type="text" id="d4" value="3" oninput="vf(this)"/><div class="ferr" id="d4-e">Invalid</div></div>
+      <div class="ig"><label><span class="s1">d₅</span> P₂ → B</label>
+        <input type="text" id="d5" value="2" oninput="vf(this)"/><div class="ferr" id="d5-e">Invalid</div></div>
+      <div class="ig"><label><span class="s1">d₆</span> B → F (right end)</label>
+        <input type="text" id="d6" value="3" oninput="vf(this)"/><div class="ferr" id="d6-e">Invalid</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ctit">🌀 Loads <span class="tag">per length unit</span></div>
+    <div class="iinfo">
+      <b>w₁</b> = uniform ↓ (left wall → P₁); rising to w_peak at P₁<br/>
+      <b>w_peak</b> = peak intensity at P₁<br/>
+      <b>w₃</b> = uniform ↓ base (P₁ → P₂); also forms falling triangle<br/>
+      <b>w₄</b> = inclined surface load on left panel → horizontal R₅
+    </div>
+    <div class="igrid">
+      <div class="ig"><label><span class="s2">w₁</span> Base / uniform</label>
+        <input type="text" id="w1" value="2" oninput="vf(this)"/><div class="ferr" id="w1-e">Invalid</div></div>
+      <div class="ig"><label><span class="s2">w_peak</span> Peak at P₁</label>
+        <input type="text" id="wpk" value="5" oninput="vf(this)"/><div class="ferr" id="wpk-e">Invalid</div></div>
+      <div class="ig"><label><span class="s2">w₃</span> Right base</label>
+        <input type="text" id="w3" value="3" oninput="vf(this)"/><div class="ferr" id="w3-e">Invalid</div></div>
+      <div class="ig"><label><span class="s3">w₄</span> Inclined panel</label>
+        <input type="text" id="w4" value="2" oninput="vf(this)"/><div class="ferr" id="w4-e">Invalid</div></div>
+    </div>
+    <p class="hint">✨ Accepts expressions: "5/2", "sqrt(4)", "2*3"</p>
+  </div>
+
+  <div id="eb">⚠ Fix invalid fields first.</div>
+  <div class="btnrow">
+    <button class="btn btn-p" onclick="solve()">⚡ Solve</button>
+    <button class="btn btn-s" onclick="resetDef()">↺ Reset</button>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="dw">
+    <div class="dh">
+      <span class="ctit" style="margin:0">📊 Beam Schematic</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:11px;color:var(--tm)">Updates on Solve</span>
+        <button id="bkdn-btn" onclick="toggleBreakdown()" style="display:none;padding:4px 10px;border-radius:6px;border:1px solid var(--br2);background:var(--bg);color:var(--t2);font-size:11px;font-weight:500;cursor:pointer;transition:all .2s" onmouseover="this.style.borderColor='var(--a3)';this.style.color='var(--a3)'" onmouseout="this.style.borderColor='var(--br2)';this.style.color='var(--t2)'">⊞ Show Breakdown</button>
+      </div>
+    </div>
+    <svg id="bsvg" viewBox="0 0 900 250" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <div id="res" class="rh">
+    <div class="card">
+      <div class="ctit">⚙ Equilibrium — Step by Step</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="eqb"><div class="eqt">ΣFₓ = 0</div><div class="eql" id="q-fx"></div></div>
+        <div class="eqb"><div class="eqt">ΣM_B = 0 — solve Aᵧ (given N_B = Aᵧ)</div><div class="eql" id="q-mb"></div></div>
+        <div class="eqb"><div class="eqt">ΣFᵧ = 0 — solve F</div><div class="eql" id="q-fy"></div></div>
+        <div class="eqb"><div class="eqt">Pin resultant R_A</div><div class="eql" id="q-ra"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ctit">✅ Final Answers</div>
+      <div class="agrid">
+        <div class="ab a1b"><div class="al">Horizontal at A</div><div class="av" id="v-ax">—</div><div class="au">Aₓ = R₅</div></div>
+        <div class="ab a2b"><div class="al">Vertical at A</div><div class="av" id="v-ay">—</div><div class="au">Aᵧ ↑</div></div>
+        <div class="ab a4b"><div class="al">Applied Force</div><div class="av" id="v-f">—</div><div class="au">F ↓ (right end)</div></div>
+        <div class="ab a5b"><div class="al">Pin Resultant</div><div class="av" id="v-ra">—</div><div class="au">R_A = √(Aₓ²+Aᵧ²)</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="inf" class="card">
+    <div class="ctit">ℹ Problem 5/116 — Load Model</div>
+    <p style="color:var(--t2);font-size:12px;line-height:1.9;margin-bottom:10px">
+      From the textbook (Meriam, Kraige &amp; Bolton):
+    </p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:11.5px">
+      <div style="background:var(--bg);border:1px solid var(--br);border-radius:6px;padding:9px">
+        <div style="color:var(--a1);margin-bottom:5px;font-weight:600">Resultants</div>
+        <div style="color:var(--t2)">R₁ = w₁·(d₂+d₃)  [wall→P₁ rect ↓]</div>
+        <div style="color:var(--t2)">R₂ = ½(w_pk−w₁)·(d₂+d₃) [rising △ ↓]</div>
+        <div style="color:var(--t2)">R₃ = ½(w_pk−w₃)·d₄  [falling △ ↓]</div>
+        <div style="color:var(--t2)">R₄ = w₃·d₄  [P₁→P₂ rect ↓]</div>
+        <div style="color:var(--a3)">R₅ = ½·w₄·d₁  [horiz → Aₓ]</div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--br);border-radius:6px;padding:9px">
+        <div style="color:var(--a1);margin-bottom:5px;font-weight:600">Solve Order</div>
+        <div style="color:var(--t2)">L = d₃+d₄+d₅  (A to B span)</div>
+        <div style="color:var(--t2)">ΣFₓ = 0 → Aₓ = R₅</div>
+        <div style="color:var(--t2)">ΣM_B = 0 + N_B=Aᵧ → Aᵧ</div>
+        <div style="color:var(--t2)">ΣFᵧ = 0 → F = 2Aᵧ − ΣV</div>
+        <div style="color:var(--t2)">R_A = √(Aₓ²+Aᵧ²)</div>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────
+let uL='m', uF='kN';
+function setU(u){uL=u;['m','ft','cm'].forEach(x=>document.getElementById('u-'+x).classList.toggle('act',x===u));drawDiag()}
+function setUF(u){uF=u;['kN','N','lb'].forEach(x=>document.getElementById('uf-'+x).classList.toggle('act',x===u))}
+
+// ── Validate ──────────────────────────────────────────────────
+function ev(id){try{const r=math.evaluate(document.getElementById(id).value.trim());return(typeof r==='number'&&isFinite(r))?r:null}catch{return null}}
+function vf(el){const e=document.getElementById(el.id+'-e');try{const r=math.evaluate(el.value.trim());if(typeof r!=='number'||!isFinite(r))throw 0;el.classList.remove('err');el.classList.add('ok');if(e)e.classList.remove('show');return true}catch{el.classList.add('err');el.classList.remove('ok');if(e)e.classList.add('show');return false}}
+function getP(){const ids=['d1','d2','d3','d4','d5','d6','w1','wpk','w3','w4'];const v={};let ok=true;for(const id of ids){const x=ev(id);if(x===null)ok=false;else v[id]=x}return ok?v:null}
+
+// ── Format ────────────────────────────────────────────────────
+function f4(n){if(!isFinite(n))return'???';if(n===0)return'0.000';return parseFloat(n.toPrecision(4)).toString()}
+
+// ── Reset ─────────────────────────────────────────────────────
+function resetDef(){
+  const def={d1:'2',d2:'3',d3:'1',d4:'3',d5:'2',d6:'3',w1:'2',wpk:'5',w3:'3',w4:'2'};
+  for(const[id,val]of Object.entries(def)){const el=document.getElementById(id);el.value=val;el.classList.remove('err','ok');const e=document.getElementById(id+'-e');if(e)e.classList.remove('show')}
+  document.getElementById('res').className='rh';
+  document.getElementById('inf').style.display='';
+  const eb=document.getElementById('eb');eb.classList.remove('show');eb.textContent='⚠ Fix invalid fields first.';
+  drawDiag()
+}
+
+// ══════════════════════════════════════════════════════════════
+//  SOLVE — per textbook 5/116
+//
+//  Geometry (with A at x = 0):
+//    Left wall at x = −d2
+//    P1 (load peak) at x = +d3
+//    P2 (load end)  at x = +d3+d4
+//    B (roller)     at x = +d3+d4+d5  ← L = d3+d4+d5
+//    End (F)        at x = L+d6
+//
+//  Resultants (vertical ↓):
+//    R1 = w1*(d2+d3)        centroid xR1 = (d3−d2)/2        [rect, wall→P1]
+//    R2 = ½(wpk−w1)*(d2+d3) centroid xR2 = 2(d2+d3)/3−d2   [rising △, wall→P1]
+//    R3 = ½(wpk−w3)*d4      centroid xR3 = d3+d4/3          [falling △, P1→P2]
+//    R4 = w3*d4             centroid xR4 = d3+d4/2           [rect, P1→P2]
+//    R5 = ½*w4*d1           horizontal →  height of R5 = 2d1/3 above beam
+//
+//  Moment equation (CW⁺ about B):
+//    R1*(L−xR1) + R2*(L−xR2) + R3*(L−xR3) + R4*(L−xR4) + R5*(2d1/3)
+//    = Ay*L + F*d6
+//
+//  Condition given: N_B = Ay  →  ΣFy gives F = 2Ay − ΣV
+//
+//  Substituting F = 2Ay−ΣV :
+//    momB + R5_h = Ay*L + (2Ay−ΣV)*d6
+//    Ay*(L + 2*d6) = momB + R5_h + ΣV*d6
+// ══════════════════════════════════════════════════════════════
+function solve(){
+  const eb=document.getElementById('eb');
+  const ids=['d1','d2','d3','d4','d5','d6','w1','wpk','w3','w4'];
+  let allOk=true;
+  for(const id of ids)if(!vf(document.getElementById(id)))allOk=false;
+  if(!allOk){eb.textContent='⚠ Fix all invalid fields first.';eb.classList.add('show');return}
+  eb.classList.remove('show');
+
+  const p=getP();if(!p)return;
+  const{d1,d2,d3,d4,d5,d6,w1,wpk,w3,w4}=p;
+
+  for(const[k,v]of Object.entries({d1,d2,d3,d4,d5,d6})){
+    if(v<=0){eb.textContent=`⚠ ${k} must be positive (got ${v})`;eb.classList.add('show');return}
+  }
+
+  // Resultants
+  const span12 = d2+d3;              // wall to P1
+  const R1  = w1*span12;
+  const xR1 = (d3-d2)/2;            // centroid from A
+  const R2  = 0.5*(wpk-w1)*span12;
+  const xR2 = 2*span12/3 - d2;
+  const R3  = 0.5*(wpk-w3)*d4;
+  const xR3 = d3 + d4/3;
+  const R4  = w3*d4;
+  const xR4 = d3 + d4/2;
+  const R5  = 0.5*w4*d1;            // horizontal → Ax
+  const h5  = 2*d1/3;               // height of R5 above beam
+
+  const sumV = R1+R2+R3+R4;
+
+  // A-to-B span and moment arms
+  const L  = d3+d4+d5;
+  const arm1 = L-xR1, arm2 = L-xR2, arm3 = L-xR3, arm4 = L-xR4;
+
+  // Total CW moment about B from all loads
+  const momB = R1*arm1 + R2*arm2 + R3*arm3 + R4*arm4 + R5*h5;
+
+  // Solve: Ay*(L+2*d6) = momB + sumV*d6
+  const denom = L + 2*d6;
+  if(Math.abs(denom)<1e-10){eb.textContent='⚠ Degenerate geometry (L+2d₆ = 0)';eb.classList.add('show');return}
+
+  const Ay  = (momB + sumV*d6) / denom;
+  const NB  = Ay;
+  const F   = 2*Ay - sumV;
+  const Ax  = R5;
+  const RA  = Math.sqrt(Ax*Ax+Ay*Ay);
+
+  // ── Display ────────────────────────────────────────────────
+  document.getElementById('q-fx').innerHTML=
+    `<span class="hl">−Aₓ + R₅ = 0</span>  →  Aₓ = R₅ = <span class="vl">${f4(Ax)} ${uF}</span>`;
+
+  document.getElementById('q-mb').innerHTML=
+    `<span class="hl">ΣM_B (CW⁺) = 0:</span><br/>`+
+    `R₁·${f4(arm1)} + R₂·${f4(arm2)} + R₃·${f4(arm3)} + R₄·${f4(arm4)} + R₅·${f4(h5)} = Aᵧ·L + F·d₆<br/>`+
+    `${f4(momB)} = Aᵧ·${f4(L)} + F·${f4(d6)}<br/>`+
+    `With N_B=Aᵧ → F=2Aᵧ−${f4(sumV)} → Aᵧ·${f4(denom)} = ${f4(momB+sumV*d6)}<br/>`+
+    `<span class="vl">Aᵧ = N_B = ${f4(Ay)} ${uF}</span>`;
+
+  document.getElementById('q-fy').innerHTML=
+    `<span class="hl">Aᵧ + N_B − F − ΣV = 0</span><br/>`+
+    `${f4(Ay)} + ${f4(NB)} − F − ${f4(sumV)} = 0<br/>`+
+    `<span class="vl">F = ${f4(F)} ${uF}</span>`;
+
+  document.getElementById('q-ra').innerHTML=
+    `R_A = √(${f4(Ax)}² + ${f4(Ay)}²) = <span class="vl">${f4(RA)} ${uF}</span>`;
+
+  document.getElementById('v-ax').textContent=f4(Ax)+' '+uF;
+  document.getElementById('v-ay').textContent=f4(Ay)+' '+uF;
+  document.getElementById('v-f').textContent =f4(F) +' '+uF;
+  document.getElementById('v-ra').textContent=f4(RA)+' '+uF;
+
+  document.getElementById('res').className='rv';
+  document.getElementById('inf').style.display='none';
+
+  // Store data for breakdown toggle
+  window._lastSolve={d1,d2,d3,d4,d5,d6,w1,wpk,w3,w4,Ax,Ay,NB,F,R1,R2,R3,R4,R5,xR1,xR2,xR3,xR4,h5,sumV};
+  window._showBreakdown=false;
+  const bb=document.getElementById('bkdn-btn');
+  bb.style.display='block'; bb.textContent='⊞ Show Breakdown';
+  bb.style.borderColor='var(--br2)'; bb.style.color='var(--t2)';
+
+  drawDiag({d1,d2,d3,d4,d5,d6,w1,wpk,w3,w4,Ax,Ay,NB,F});
+}
+
+// ── Breakdown toggle ───────────────────────────────────────────
+function toggleBreakdown(){
+  window._showBreakdown=!window._showBreakdown;
+  const bb=document.getElementById('bkdn-btn');
+  const s=window._lastSolve;
+  if(window._showBreakdown){
+    bb.textContent='✕ Hide Breakdown';
+    bb.style.borderColor='var(--a3)'; bb.style.color='var(--a3)';
+    drawDiag(s,true);
+  } else {
+    bb.textContent='⊞ Show Breakdown';
+    bb.style.borderColor='var(--br2)'; bb.style.color='var(--t2)';
+    drawDiag(s,false);
+  }
+}
+
+// ── SVG Diagram ────────────────────────────────────────────────
+function drawDiag(p,breakdown){
+  const d1=p?p.d1:2,d2=p?p.d2:3,d3=p?p.d3:1,d4=p?p.d4:3,d5=p?p.d5:2,d6=p?p.d6:3;
+  const w1=p?p.w1:2,wpk=p?p.wpk:5,w3=p?p.w3:3,w4=p?p.w4:2;
+  const Ay=p?p.Ay:null,NB=p?p.NB:null,F=p?p.F:null,Ax=p?p.Ax:null;
+  // Breakdown data (may be undefined if not yet solved)
+  const R1=p?p.R1:null,R2=p?p.R2:null,R3=p?p.R3:null,R4=p?p.R4:null,R5v=p?p.R5:null;
+  const xR1=p?p.xR1:null,xR2=p?p.xR2:null,xR3=p?p.xR3:null,xR4=p?p.xR4:null,bkH5=p?p.h5:null;
+
+  // Total horizontal span: d2 (overhang left of A) + d3+d4+d5+d6 (right of A)
+  const totHoriz = d2+d3+d4+d5+d6;
+  const W=900,H=250,mL=40,mR=45,mT=95,bY=mT;
+  const bW=W-mL-mR, sc=bW/totHoriz;
+
+  // Pixel positions (left wall = x0)
+  const x0=mL;                        // left wall
+  const xA=mL+d2*sc;                  // pin A
+  const xP1=xA+d3*sc;                 // load peak
+  const xP2=xP1+d4*sc;                // load end
+  const xB=xP2+d5*sc;                 // roller B
+  const xE=xB+d6*sc;                  // right end (F)
+
+  const mx=Math.max(w1,wpk,w3,w4,1),ls=65/mx;
+  const h1=w1*ls,hpk=wpk*ls,h3=w3*ls;
+
+  let s=`<defs>
+    <marker id="av" markerWidth="6" markerHeight="8" refX="3" refY="0" orient="auto"><polygon points="0 8,3 0,6 8" fill="#6c63ff" opacity=".75"/></marker>
+    <marker id="av2" markerWidth="6" markerHeight="8" refX="3" refY="0" orient="auto"><polygon points="0 8,3 0,6 8" fill="#ff6b9d" opacity=".75"/></marker>
+    <marker id="au" markerWidth="6" markerHeight="8" refX="3" refY="8" orient="auto"><polygon points="0 0,3 8,6 0" fill="#00d4aa"/></marker>
+    <marker id="ah" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#00d4aa"/></marker>
+    <marker id="ao" markerWidth="6" markerHeight="8" refX="3" refY="0" orient="auto"><polygon points="0 8,3 0,6 8" fill="#ffa94d"/></marker>
+  </defs>`;
+
+  // ── Collision-aware text placement ────────────────────────────
+  // zone 'a'=above beam (nudge UP), 'b'=below beam (nudge DOWN), 'd'=dim line
+  const _reg={a:[],b:[],d:[]};
+  function tPlace(x,y,str,fill,fs,anch,ff,fw,zone){
+    fs=fs||9;anch=anch||'middle';ff=ff||'JetBrains Mono';fw=fw||'normal';
+    const cw=fs*0.61,w=str.length*cw+4,h=fs+3;
+    const lx=anch==='middle'?x-w/2:anch==='end'?x-w:x,rx=lx+w;
+    const reg=_reg[zone]||_reg.a,step=h+2;
+    const tries=zone==='b'?[0,step,2*step,-step,3*step,-2*step]:
+                zone==='d'?[0,step,-step,2*step,-2*step,3*step]:
+                           [0,-step,-2*step,step,-3*step,2*step,-4*step];
+    let adjY=y;
+    for(const dy of tries){
+      const ty=y+dy-h,by=y+dy+1;
+      if(!reg.some(b=>rx+1>b.lx&&lx-1<b.rx&&by>b.ty&&ty<b.by)){reg.push({lx,rx,ty,by});adjY=y+dy;break;}
+    }
+    return `<text x="${x}" y="${adjY}" fill="${fill}" font-size="${fs}" font-family="${ff}" font-weight="${fw}" text-anchor="${anch}">${str}</text>`;
+  }
+
+  // Load fill polygons: wall→P1 trapezoid, P1→P2 falling
+  s+=`<polygon points="${x0},${bY} ${xP1},${bY} ${xP1},${bY-hpk} ${x0},${bY-h1}" fill="rgba(108,99,255,.10)" stroke="rgba(108,99,255,.3)" stroke-width="1"/>`;
+  s+=`<polygon points="${xP1},${bY} ${xP2},${bY} ${xP2},${bY-h3} ${xP1},${bY-hpk}" fill="rgba(255,107,157,.10)" stroke="rgba(255,107,157,.3)" stroke-width="1"/>`;
+
+  // Load arrows
+  function arrs(xa,xb,h,col){const n=Math.max(2,Math.round((xb-xa)/28));for(let i=0;i<=n;i++){const x=xa+(xb-xa)*i/n;s+=`<line x1="${x}" y1="${bY-h}" x2="${x}" y2="${bY-2}" stroke="${col==='p'?'rgba(108,99,255,.6)':'rgba(255,107,157,.6)'}" stroke-width="1.2" marker-end="url(#${col==='p'?'av':'av2'})"/>`}}
+  arrs(x0,xA,h1,'p');
+
+  // Inclined panel
+  const panelH=d1*ls*1.2;
+  s+=`<polygon points="${x0},${bY} ${xA},${bY} ${x0},${bY-panelH}" fill="rgba(0,212,170,.08)" stroke="rgba(0,212,170,.4)" stroke-width="1"/>`;
+  for(let i=0;i<3;i++){const yy=bY-8-i*9,len=16-i*3;s+=`<line x1="${x0+4}" y1="${yy}" x2="${x0+4+len}" y2="${yy}" stroke="rgba(0,212,170,.75)" stroke-width="1.3" marker-end="url(#ah)"/>`}
+
+  // Peak dot + guide
+  s+=`<circle cx="${xP1}" cy="${bY-hpk}" r="3.5" fill="#9ca3c8"/>`;
+  s+=`<line x1="${xP1}" y1="${bY}" x2="${xP1}" y2="${bY-hpk}" stroke="#2e3560" stroke-width="1" stroke-dasharray="3,2"/>`;
+
+  // Beam body
+  s+=`<rect x="${x0}" y="${bY}" width="${xA-x0}" height="8" fill="rgba(255,255,255,.04)" stroke="#2e3560" stroke-width="1"/>`;
+  s+=`<rect x="${xA}" y="${bY}" width="${xE-xA}" height="8" fill="rgba(108,99,255,.12)" stroke="#6c63ff" stroke-width="1.5"/>`;
+
+  // Above-beam labels that appear even before solving
+  s+=tPlace((x0+xA)/2,bY-h1-5,    `w₁=${w1}`,   '#9ca3c8',9,  'middle','JetBrains Mono','normal','a');
+  s+=tPlace(xP1,       bY-hpk-6,  `w_pk=${wpk}`,'#9ca3c8',9,  'middle','JetBrains Mono','normal','a');
+  s+=tPlace(x0+5,      bY-panelH-5,`w₄=${w4}`,  '#00d4aa',9,  'start', 'JetBrains Mono','normal','a');
+  s+=tPlace(x0-2,      bY-panelH/2,`d₁=${d1}`,  '#5c6280',8.5,'end',   'JetBrains Mono','normal','a');
+
+  // Pin A
+  s+=`<polygon points="${xA},${bY+8} ${xA-10},${bY+22} ${xA+10},${bY+22}" fill="none" stroke="#6c63ff" stroke-width="2"/>`;
+  s+=`<line x1="${xA-13}" y1="${bY+22}" x2="${xA+13}" y2="${bY+22}" stroke="#6c63ff" stroke-width="1.5"/>`;
+  s+=tPlace(xA,bY+34,'A(pin)','#6c63ff',10,'middle','Inter','700','b');
+  if(Ay!==null){
+    s+=`<line x1="${xA}" y1="${bY+22}" x2="${xA}" y2="${bY+50}" stroke="#00d4aa" stroke-width="2" marker-end="url(#au)"/>`;
+    s+=tPlace(xA+5,bY+44,`Aᵧ=${f4(Ay)}`,'#00d4aa',9,'start','JetBrains Mono','normal','b');
+    s+=`<line x1="${xA-2}" y1="${bY+4}" x2="${xA-28}" y2="${bY+4}" stroke="#ff6b9d" stroke-width="1.8" marker-end="url(#av2)"/>`;
+    s+=tPlace(xA-32,bY-1,`Aₓ=${f4(Ax||0)}`,'#ff6b9d',9,'end','JetBrains Mono','normal','a');
+  }
+
+  // Roller B
+  s+=`<circle cx="${xB}" cy="${bY+16}" r="6" fill="none" stroke="#ff6b9d" stroke-width="1.8"/>`;
+  s+=`<line x1="${xB-11}" y1="${bY+24}" x2="${xB+11}" y2="${bY+24}" stroke="#ff6b9d" stroke-width="1.5"/>`;
+  s+=tPlace(xB,bY+37,'B(roller)','#ff6b9d',10,'middle','Inter','700','b');
+  if(NB!==null){
+    s+=`<line x1="${xB}" y1="${bY+24}" x2="${xB}" y2="${bY+50}" stroke="#00d4aa" stroke-width="2" marker-end="url(#au)"/>`;
+    s+=tPlace(xB+5,bY+44,`N_B=${f4(NB)}`,'#00d4aa',9,'start','JetBrains Mono','normal','b');
+  }
+
+  // Force F
+  if(F!==null){
+    s+=`<line x1="${xE}" y1="${bY-32}" x2="${xE}" y2="${bY-1}" stroke="#ffa94d" stroke-width="2" marker-end="url(#ao)"/>`;
+    s+=tPlace(xE+4,bY-18,`F=${f4(F)}`,'#ffa94d',9.5,'start','JetBrains Mono','normal','a');
+  } else {
+    s+=tPlace(xE+3,bY-14,'F↓','#ffa94d',9.5,'start','JetBrains Mono','normal','a');
+  }
+  s+=`<circle cx="${xE}" cy="${bY+4}" r="3.5" fill="#ffa94d"/>`;
+
+  // Dimension labels (zone 'd' — try both directions)
+  const dY=bY+55;
+  [[x0,xA,`d₂=${d2}${uL}`],[xA,xP1,`d₃=${d3}${uL}`],[xP1,xP2,`d₄=${d4}${uL}`],[xP2,xB,`d₅=${d5}${uL}`],[xB,xE,`d₆=${d6}${uL}`]].forEach(([xa,xb,lbl])=>{
+    const xm=(xa+xb)/2;
+    s+=`<line x1="${xa}" y1="${bY+10}" x2="${xa}" y2="${dY+4}" stroke="#252b4a" stroke-width="1" stroke-dasharray="3,3"/>`;
+    s+=`<line x1="${xb}" y1="${bY+10}" x2="${xb}" y2="${dY+4}" stroke="#252b4a" stroke-width="1" stroke-dasharray="3,3"/>`;
+    s+=`<line x1="${xa+3}" y1="${dY+1}" x2="${xb-3}" y2="${dY+1}" stroke="#3a4060" stroke-width="1"/>`;
+    s+=tPlace(xm,dY+13,lbl,'#5c6280',8.5,'middle','JetBrains Mono','normal','d');
+  });
+
+  // ── Breakdown overlay ─────────────────────────────────────────
+  if(breakdown && R1!==null){
+    // Key point labels on beam
+    const pts=[
+      {x:x0, lbl:'Wall'},
+      {x:xA, lbl:'A'},
+      {x:xP1,lbl:'P₁'},
+      {x:xP2,lbl:'P₂'},
+      {x:xB, lbl:'B'},
+      {x:xE, lbl:'End'},
+    ];
+    pts.forEach(pt=>{
+      s+=`<circle cx="${pt.x}" cy="${bY}" r="4" fill="#ffa94d" opacity=".85"/>`;
+      s+=`<text x="${pt.x}" y="${bY-72}" fill="#ffa94d" font-size="9" font-family="JetBrains Mono" text-anchor="middle" font-weight="600">${pt.lbl}</text>`;
+      s+=`<line x1="${pt.x}" y1="${bY-68}" x2="${pt.x}" y2="${bY-5}" stroke="rgba(255,169,77,.3)" stroke-width="1" stroke-dasharray="3,2"/>`;
+    });
+
+    // Resultant arrows at centroids
+    // pixel position of centroid from A: xA + xRi*sc
+    const mkR=(lbl,Rval,xi,col,yOff)=>{
+      const cx=xA+xi*sc;
+      const arrowH=30;
+      s+=`<line x1="${cx}" y1="${bY-arrowH}" x2="${cx}" y2="${bY-2}" stroke="${col}" stroke-width="2.5" marker-end="url(#av)"/>`;
+      // centroid dot
+      s+=`<circle cx="${cx}" cy="${bY-arrowH}" r="4" fill="${col}" opacity=".9"/>`;
+      // badge
+      const bw=54;
+      s+=`<rect x="${cx-bw/2}" y="${bY-arrowH-26}" width="${bw}" height="18" rx="4" fill="${col}" opacity=".18"/>`;
+      s+=`<text x="${cx}" y="${bY-arrowH-12}" fill="${col}" font-size="9" font-family="JetBrains Mono" text-anchor="middle" font-weight="600">${lbl}=${f4(Rval)}${uF}</text>`;
+    };
+    // Stagger y-offsets to avoid overlap
+    mkR('R₁',R1,xR1,'#a78bfa',0);
+    mkR('R₂',R2,xR2,'#6c63ff',0);
+    mkR('R₃',R3,xR3,'#ff6b9d',0);
+    mkR('R₄',R4,xR4,'#ff8c00',0);
+
+    // R5 horizontal: show at left panel with label
+    const r5y=bY-Math.round(bkH5*sc*0.7)-18;
+    s+=`<rect x="${x0+2}" y="${r5y-9}" width="62" height="16" rx="3" fill="rgba(0,212,170,.15)"/>`;
+    s+=`<text x="${x0+5}" y="${r5y+2}" fill="#00d4aa" font-size="9" font-family="JetBrains Mono" font-weight="600">R₅=${f4(R5v)}${uF}→</text>`;
+
+    // Shape labels inside load polygons
+    s+=`<text x="${(x0+xA)/2}" y="${bY-h1/2}" fill="rgba(108,99,255,.8)" font-size="8.5" font-family="JetBrains Mono" text-anchor="middle">rect</text>`;
+    s+=`<text x="${(xA+xP1)/2}" y="${bY-hpk*0.45}" fill="rgba(108,99,255,.8)" font-size="8.5" font-family="JetBrains Mono" text-anchor="middle">trap</text>`;
+    s+=`<text x="${(xP1+xP2)*0.55}" y="${bY-h3*0.7}" fill="rgba(255,107,157,.8)" font-size="8.5" font-family="JetBrains Mono" text-anchor="middle">△</text>`;
+    s+=`<text x="${(xP1+xP2)*0.45}" y="${bY-h3*0.35}" fill="rgba(255,107,157,.8)" font-size="8.5" font-family="JetBrains Mono" text-anchor="middle">rect</text>`;
+  }
+
+  document.getElementById('bsvg').innerHTML=s;
+}
+
+// ── Init ───────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded',()=>{
+  ['d1','d2','d3','d4','d5','d6','w1','wpk','w3','w4'].forEach(id=>vf(document.getElementById(id)));
+  drawDiag();
+});
+</script>
+</body>
+</html>
